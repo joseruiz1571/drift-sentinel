@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/joseruiz1571/drift-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/joseruiz1571/drift-sentinel/actions/workflows/ci.yml)
 
+**In plain words.** Every six hours this checks six security settings on a website I own and writes what it finds to a table that rejects changes to past rows. The first scan failed three of the six. I fixed them the next day, and both the failing report and the passing one are still open for anyone to read.
+
 Drift Sentinel is a Cloudflare Worker that scans one zone (eggrollindex.com) against a six-control security baseline, writes each verdict as an append-only D1 row, and serves a public compliance report. Append-only evidence matters because a later change — to the zone, the scanner, or the story someone tells — cannot rewrite what the system asserted at a given time; "was this zone compliant on this date?" is answered by a row, not a memory.
 
 [![HTML compliance report](docs/report.png)](https://drift-sentinel.builtbyjrv.workers.dev/report?format=html)
