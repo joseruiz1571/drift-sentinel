@@ -429,10 +429,58 @@ describe("GET /report", () => {
 		expect(report.scan_id).toBe("scan-1000");
 		expect(report.baseline_version).toBeNull();
 		expect(report.controls[0].citation).toBe("unknown");
+		expect(report.controls[0].metadata_source).toBe("unavailable");
+		expect(report.asof).toBe(between);
 		expect(report.freshness).toBe("current");
 		const latest = await SELF.fetch(`${WORKER}/report`);
 		expect(((await latest.json()) as ReportSummary).freshness).toBe("overdue");
 		expect(report.controls[0].observed).toBe("1.2");
+	});
+
+	it("labels legacy rows with baseline metadata only when the recorded expected values match", async () => {
+		const insert = env.DB.prepare(
+			`INSERT INTO snapshots (id, scan_id, scan_timestamp, control_id, observed, expected, status, detail)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		);
+		await env.DB.batch([
+			insert.bind("legacy:CTL-01", "legacy", 1000, "CTL-01", "1.0", "1.2,1.3", "drift", null),
+			insert.bind("legacy:CTL-03", "legacy", 1000, "CTL-03", "medium", "high", "pass", null),
+		]);
+
+		const asof = new Date(1500).toISOString();
+		const report = (await (await SELF.fetch(`${WORKER}/report?asof=${asof}`)).json()) as ReportSummary;
+		const tls = report.controls.find((c) => c.id === "CTL-01");
+		expect(tls?.metadata_source).toBe("baseline");
+		expect(tls?.name).toBe("Minimum TLS version");
+		expect(tls?.severity).toBe("high");
+		expect(tls?.citation).toBe("SOC 2 CC6.7; ISO 27001 A.8.24");
+		expect(tls?.observed).toBe("1.0");
+		const level = report.controls.find((c) => c.id === "CTL-03");
+		expect(level?.metadata_source).toBe("unavailable");
+		expect(level?.citation).toBe("unknown");
+
+		const stored = await env.DB.prepare("SELECT citation FROM snapshots WHERE id = ?")
+			.bind("legacy:CTL-01")
+			.first<{ citation: string | null }>();
+		expect(stored?.citation).toBeNull();
+
+		const html = await (await SELF.fetch(`${WORKER}/report?asof=${asof}&format=html`)).text();
+		expect(html).toContain("Historical report.");
+		expect(html).toContain("Minimum TLS version<sup");
+		expect(html).toContain("Not recorded");
+		expect(html).toContain("1 of 2 controls failing");
+		expect(html).not.toContain("Scan freshness now");
+	});
+
+	it("marks fresh scans as recorded and says so in the latest report", async () => {
+		mockCfApi();
+		await SELF.fetch(`${WORKER}/scan`, { method: "POST", headers: AUTH });
+		const report = (await (await SELF.fetch(`${WORKER}/report`)).json()) as ReportSummary;
+		expect(report.asof).toBeNull();
+		expect(report.controls.every((c) => c.metadata_source === "recorded")).toBe(true);
+		const html = await (await SELF.fetch(`${WORKER}/report?format=html`)).text();
+		expect(html).toContain("Scan freshness now");
+		expect(html).not.toContain("Historical report.");
 	});
 });
 
@@ -440,6 +488,7 @@ describe("renderReportHTML", () => {
 	it("escapes hostile observed values so the report cannot XSS itself", () => {
 		const report: ReportSummary = {
 			scan_id: "scan-1",
+			asof: null,
 			baseline_version: null,
 			freshness: "current",
 			scanned_at: new Date(0).toISOString(),
@@ -452,6 +501,7 @@ describe("renderReportHTML", () => {
 					expected: "1.2,1.3",
 					severity: "high",
 					citation: "SOC 2 CC6.7",
+					metadata_source: "recorded",
 					detail: "boom & bust",
 				},
 			],

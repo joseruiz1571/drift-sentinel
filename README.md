@@ -62,7 +62,7 @@ Every control maps to specific Cloudflare APIs (settings, dnssec, rulesets). Dri
 
 The three findings recorded before remediation on September 19, 2026 — minimum TLS 1.0 (CTL-01), Always Use HTTPS off (CTL-02), and DNSSEC disabled (CTL-05) — were never compliant on this zone. They are baseline gaps, not drift from a prior good state.
 
-New scans capture the baseline version, control label, severity, and citation with each observation. Legacy reports retain recorded verdicts and expected values and identify unavailable metadata. Reports mark scans older than six hours plus a 30-minute grace period as overdue. Historical queries assess age at the requested time, capped at the present. Scan IDs include the timestamp and a random UUID.
+New scans capture the baseline version, control label, severity, and citation with each observation. Legacy rows, written before that, have none. The report fills a legacy row's name, severity and citation from the current baseline only when the expected values the row recorded match that control exactly, marks those fields with a dagger, and says so under the table. The September 19 scan matches on all six controls. Rows are never changed: the JSON report carries `metadata_source` (`recorded`, `baseline` or `unavailable`) for each control, and a row the baseline cannot vouch for reads "Not recorded". A report for `?asof=` says it is historical and gives the requested time and the scan time. Reports mark scans older than six hours plus a 30-minute grace period as overdue. Historical queries assess age at the requested time, capped at the present. Scan IDs include the timestamp and a random UUID.
 
 ## Data model
 
