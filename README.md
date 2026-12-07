@@ -17,6 +17,7 @@ Live reports:
 
 - **Before** (baseline gaps on this zone, never a prior good state): [`/report?asof=2026-09-19T13:00:00Z`](https://drift-sentinel.builtbyjrv.workers.dev/report?asof=2026-09-19T13:00:00Z)
 - **After** (post-remediation scan `2026-09-20T06:00:17.501Z`, all six controls pass): [`/report?asof=2026-09-20T06:01:00Z`](https://drift-sentinel.builtbyjrv.workers.dev/report?asof=2026-09-20T06:01:00Z)
+- **A gap** (October 20 to November 14, 2026: 103 scans in a row recorded an error for every control, because Cloudflare rejected the Worker's API token. The report shows an error for a check it could not make, never a pass): [`/report?asof=2026-11-01T00:01:00Z`](https://drift-sentinel.builtbyjrv.workers.dev/report?asof=2026-11-01T00:01:00Z)
 
 ## Architecture
 
