@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/joseruiz1571/drift-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/joseruiz1571/drift-sentinel/actions/workflows/ci.yml)
 
-**In plain words.** Every six hours this checks six security settings on a website I own and writes what it finds to a table that rejects changes to past rows. The first scan failed three of the six. I fixed them the next day, and both the failing report and the passing one are still open for anyone to read.
+**In plain words.** Every six hours this checks six security settings on a website I own and writes what it finds to a table that rejects changes to past rows. From the first scan on August 11, 2026, three of the six failed, and they kept failing in every scan for nearly six weeks. I fixed them on September 19, and the failing reports and the passing ones are all still open for anyone to read.
 
 Drift Sentinel is a Cloudflare Worker that scans one zone (eggrollindex.com) against a six-control security baseline, writes each verdict as an append-only D1 row, and serves a public compliance report. Append-only evidence matters because a later change — to the zone, the scanner, or the story someone tells — cannot rewrite what the system asserted at a given time; "was this zone compliant on this date?" is answered by a row, not a memory.
 
@@ -17,6 +17,7 @@ Live reports:
 
 - **Before** (baseline gaps on this zone, never a prior good state): [`/report?asof=2026-09-19T13:00:00Z`](https://drift-sentinel.builtbyjrv.workers.dev/report?asof=2026-09-19T13:00:00Z)
 - **After** (post-remediation scan `2026-09-20T06:00:17.501Z`, all six controls pass): [`/report?asof=2026-09-20T06:01:00Z`](https://drift-sentinel.builtbyjrv.workers.dev/report?asof=2026-09-20T06:01:00Z)
+- **A gap** (October 20 to November 14, 2026: 103 scans in a row recorded an error for every control, because Cloudflare rejected the Worker's API token. The report shows an error for a check it could not make, never a pass): [`/report?asof=2026-11-01T00:01:00Z`](https://drift-sentinel.builtbyjrv.workers.dev/report?asof=2026-11-01T00:01:00Z)
 
 ## Architecture
 
