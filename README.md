@@ -31,7 +31,7 @@ flowchart TD
   d1 --> report["GET /report<br/>JSON, HTML, ?asof="]
 ```
 
-The Worker is live at `https://drift-sentinel.builtbyjrv.workers.dev` on the Cloudflare Free plan. A cron trigger (`0 */6 * * *`) starts after deploy; the first scheduled scan runs at the next 6-hour UTC boundary.
+The Worker serves its [live report](https://drift-sentinel.builtbyjrv.workers.dev/report?format=html) on the Cloudflare Free plan. A cron trigger (`0 */6 * * *`) starts after deploy; the first scheduled scan runs at the next 6-hour UTC boundary.
 
 ## Threat model
 
@@ -138,7 +138,7 @@ Renders a readable table with status summary, per-control results, and framework
 ### Point-in-time query
 
 ```bash
-curl "https://drift-sentinel.builtbyjrv.workers.dev/report?asof=2026-08-11T06:00:00Z"
+curl "https://drift-sentinel.builtbyjrv.workers.dev/report?asof=2026-08-12T06:00:00Z"
 ```
 
 Returns the compliance state as of that timestamp (the latest scan on or before that time). The lookup uses `idx_scans_timestamp` (`scan_timestamp DESC`) with `WHERE scan_timestamp <= ? ORDER BY scan_timestamp DESC LIMIT 1`, then loads that scan's rows via `idx_scan_id`. It does not scan the full table.
