@@ -2,7 +2,7 @@
 
 **Decision to make on every pull request** — Do the AI artifacts in this change match the approved release, and can we verify the evidence for every artifact?
 
-**Scope** — One engineer, 7–10 working days, one local bundle, one protected baseline and one merge gate. Section 1 records the original v1 audit. Sections 2–5 describe the January contract. The [CLI](../drift_sentinel/), [fixtures](../fixtures/), [tests](../tests/) and [offline CI tests](../.github/workflows/ai-gate.yml) are included in this checkout. The gate job is staged separately until the trusted files land on main. Hosted enforcement requires the repository settings in section 4.
+**Scope** — One engineer, 7–10 working days, one local bundle, one protected baseline and one merge gate. Section 1 records the original v1 audit. Sections 2–5 describe the January contract. The [CLI](../drift_sentinel/), [fixtures](../fixtures/), [tests](../tests/) and [workflow](../.github/workflows/ai-gate.yml) are included in this checkout. Hosted enforcement requires the repository settings in section 4.
 
 ## 1. Current State Audit & Gap Analysis
 

@@ -19,3 +19,33 @@ jobs:
           python3.12 -I -m venv .venv
           .venv/bin/python -I -m pip install --disable-pip-version-check --no-index --only-binary=:all: --require-hashes --find-links wheelhouse -r requirements-test.txt
           .venv/bin/python -m pytest -q tests
+  gate:
+    name: AI bundle gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - name: Verify candidate and preserve exit status
+        working-directory: trusted
+        shell: bash
+        run: |
+          rc=0
+          python3.12 -m drift_sentinel check --bundle ../candidate/ai-bundle --out "$RUNNER_TEMP/reports" || rc=$?
+          cat "$RUNNER_TEMP/reports/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/reports/report.json" "$RUNNER_TEMP/reports/report.sarif"
+          exit "$rc"
+      - name: Keep the approved release and key fixed
+        shell: bash
+        run: |
+          approved=$(git -C trusted rev-parse --verify HEAD:trust)
+          proposed=$(git -C candidate rev-parse --verify HEAD:trust)
+          test "$approved" = "$proposed"
