@@ -1,0 +1,12 @@
+{
+  "mcp": {
+    "name": "toy-reader",
+    "permissions": [
+      "files.list",
+      "files.read"
+    ],
+    "sha256": "1936660e137f16ed27cb34669f67b57335fefb4ed18284ecf6e8573bf8d0c108",
+    "version": "1.0.0"
+  },
+  "schema": 1
+}

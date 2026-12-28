@@ -1,0 +1,10 @@
+# Add an independent maintainer with write access before requiring owner approval.
+/trust/                 @joseruiz1571
+/drift_sentinel/        @joseruiz1571
+/.github/               @joseruiz1571
+/.gitattributes         @joseruiz1571
+/requirements-test.txt  @joseruiz1571
+/wheelhouse/            @joseruiz1571
+/tests/                 @joseruiz1571
+/fixtures/              @joseruiz1571
+/pytest.ini             @joseruiz1571

@@ -2,6 +2,46 @@
 
 [![CI](https://github.com/joseruiz1571/drift-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/joseruiz1571/drift-sentinel/actions/workflows/ci.yml)
 
+## vNext · Offline AI release gate
+
+Can a model change while its signed inventory still verifies? Try the three synthetic bundles from a **trusted checkout** on Linux with Python 3.12 and OpenSSL 3. The CLI needs no package installation, network, credentials or running Worker. Run each command separately. The last two deliberately return nonzero.
+
+```bash
+python3.12 -m drift_sentinel check --bundle fixtures/clean --out out/clean
+python3.12 -m drift_sentinel check --bundle fixtures/swapped --out out/swapped
+python3.12 -m drift_sentinel check --bundle fixtures/incomplete --out out/incomplete
+```
+
+| Bundle | Decision | Evidence |
+|---|---|---|
+| Clean | PASS · 0 | All six payloads match the approved pins and signed inventory. |
+| Swapped | FAIL · 1 | `AI-01` detects different weight bytes under an unchanged label and valid signature. |
+| Incomplete | INCONCLUSIVE · 2 | `AI-06` detects a missing weight hash in an authentic inventory. |
+
+Each run writes `summary.md`, `report.json` and SARIF 2.1.0 `report.sarif`. Approval covers these files under this baseline. It says nothing about model behavior or which artifact a running service loaded. The test signing key was discarded.
+
+### Run the Python tests offline
+
+The [wheelhouse](wheelhouse/) contains pytest and its dependencies with licenses inside each wheel. Use Python 3.12 with venv and pip from the repository root.
+
+```bash
+python3.12 -I -m venv .venv
+.venv/bin/python -I -m pip install --disable-pip-version-check --no-index --only-binary=:all: --require-hashes --find-links wheelhouse -r requirements-test.txt
+.venv/bin/python -m pytest -q tests
+```
+
+### Enforce the gate on GitHub
+
+This bootstrap runs [offline tests](.github/workflows/ai-gate.yml) in CI. The [follow-up gate](docs/drift-sentinel-vnext-spec.md#github-actions-workflow) will run the **base commit's scanner and trust files** against the proposed [ai-bundle](ai-bundle/). A changed trust tree also blocks the check.
+
+1. Bootstrap the reviewed verifier and `trust/` on `main` before enabling the gate job. A PR against a v1-only base lacks the trusted verifier and cannot pass this gate. Record the reviewer and release-1 fingerprints in the approval.
+2. Add an independent maintainer with write access to [CODEOWNERS](.github/CODEOWNERS). Require owner review, up-to-date branches, `AI offline tests` and `AI bundle gate` on `main`. Dismiss stale approvals and restrict bypass.
+3. Verify enforcement in a disposable PR by replacing only `ai-bundle/weights.bin` with the swapped fixture's file. Expect green tests and a blocked gate. Restore the original bytes and confirm both checks pass.
+
+See the [January specification](docs/drift-sentinel-vnext-spec.md) for the threat model, input contract and acceptance criteria.
+
+## v1 · Cloudflare zone monitoring
+
 **In plain words.** Every six hours this checks six security settings on a website I own and writes what it finds to a table that rejects changes to past rows. From the first scan on August 11, 2026, three of the six failed, and they kept failing in every scan for nearly six weeks. I fixed them on September 19, and the failing reports and the passing ones are all still open for anyone to read.
 
 Drift Sentinel is a Cloudflare Worker that scans one zone (eggrollindex.com) against a six-control security baseline, writes each verdict as an append-only D1 row, and serves a public compliance report. Append-only evidence matters because a later change — to the zone, the scanner, or the story someone tells — cannot rewrite what the system asserted at a given time; "was this zone compliant on this date?" is answered by a row, not a memory.
