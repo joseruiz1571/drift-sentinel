@@ -168,3 +168,8 @@ dist
 .env*
 !.env.example
 .wrangler/
+
+# Offline Python verifier
+.venv/
+__pycache__/
+.pytest_cache/

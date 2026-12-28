@@ -1,0 +1,21 @@
+name: AI supply chain
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: AI offline tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - run: |
+          python3.12 -I -m venv .venv
+          .venv/bin/python -I -m pip install --disable-pip-version-check --no-index --only-binary=:all: --require-hashes --find-links wheelhouse -r requirements-test.txt
+          .venv/bin/python -m pytest -q tests

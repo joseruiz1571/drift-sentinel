@@ -1,0 +1,5 @@
+ai-bundle/** -text
+fixtures/** -text
+trust/** -text
+*.whl binary
+*.sig binary

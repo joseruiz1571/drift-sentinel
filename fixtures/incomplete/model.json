@@ -1,0 +1,8 @@
+{
+  "model": {
+    "name": "toy-model",
+    "revision": "0123456789abcdef0123456789abcdef01234567",
+    "sha256": "f16d9dcf8417b1bd91f03173ab8aacbb82577f3b73127f8e1456a8fdbe94b719"
+  },
+  "schema": 1
+}

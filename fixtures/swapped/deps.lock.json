@@ -1,0 +1,17 @@
+{
+  "packages": [
+    {
+      "ecosystem": "npm",
+      "name": "toy-agent",
+      "sha256": "625c40da801216305756c9ff1ac3d784d8dd979c33c606a9f99e8f2882950fa0",
+      "version": "2.0.0"
+    },
+    {
+      "ecosystem": "pypi",
+      "name": "toy-embed",
+      "sha256": "ab5dc87ddffbddcf60458d03fd9e38865fe1b861c9ce6df0effb9659adf1647d",
+      "version": "1.0.0"
+    }
+  ],
+  "schema": 1
+}
