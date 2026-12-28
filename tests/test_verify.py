@@ -113,3 +113,85 @@ def test_aibom_whitespace_is_part_of_signature(bundle):
     assert report["exit_code"] == 1
     assert report["signature"] == "invalid"
     assert [f["rule_id"] for f in report["findings"]] == ["AI-05"]
+
+
+@pytest.mark.parametrize(
+    "name,mutate,rule,changed,invalid",
+    [
+        (
+            "model.json",
+            lambda d: d["model"].update(name="other", sha256="bad"),
+            "AI-01",
+            "name",
+            "sha256",
+        ),
+        (
+            "mcp.json",
+            lambda d: d["mcp"].update(permissions=["files.write"], sha256=None),
+            "AI-03",
+            "permissions",
+            "sha256",
+        ),
+        (
+            "deps.lock.json",
+            lambda d: d["packages"][0].update(version="latest", name=[]),
+            "AI-04",
+            "packages[npm].version",
+            "packages[npm].name",
+        ),
+    ],
+)
+def test_invalid_field_cannot_mask_drift(bundle, edit, name, mutate, rule, changed, invalid):
+    edit(name, mutate)
+    report = evaluate(bundle)
+    assert report["exit_code"] == 1
+    assert [(f["rule_id"], f["field"]) for f in report["findings"]] == [
+        (rule, changed),
+        ("AI-06", invalid),
+    ]
+
+
+def test_invalid_package_cannot_mask_another_pin_in_either_order(bundle, edit):
+    def mutate(doc):
+        doc["packages"][0].pop("sha256")
+        doc["packages"][1]["version"] = "^1.0.0"
+
+    edit("deps.lock.json", mutate)
+    first = evaluate(bundle)
+    edit("deps.lock.json", lambda d: d["packages"].reverse())
+    second = evaluate(bundle)
+    assert first["exit_code"] == second["exit_code"] == 1
+    assert first["findings"] == second["findings"]
+    assert [(f["rule_id"], f["field"]) for f in first["findings"]] == [
+        ("AI-04", "packages[pypi].version"),
+        ("AI-06", "packages[npm].sha256"),
+    ]
+
+
+def test_unusable_package_identity_does_not_hide_other_package_drift(bundle, edit):
+    def mutate(doc):
+        doc["packages"][0]["ecosystem"] = []
+        doc["packages"][1]["name"] = "changed"
+
+    edit("deps.lock.json", mutate)
+    report = evaluate(bundle)
+    assert report["exit_code"] == 1
+    assert [(f["rule_id"], f["field"]) for f in report["findings"]] == [
+        ("AI-04", "packages[pypi].name"),
+        ("AI-06", "ecosystem"),
+    ]
+
+
+def test_wrong_numeric_type_and_unknown_field_preserve_revision_change(bundle, edit):
+    def mutate(doc):
+        doc["unexpected"] = "ignored-content"
+        doc["model"].update(sha256=1.5, revision="0" * 40)
+
+    edit("model.json", mutate)
+    report = evaluate(bundle)
+    assert report["exit_code"] == 1
+    assert [(f["rule_id"], f["field"]) for f in report["findings"]] == [
+        ("AI-01", "revision"),
+        ("AI-06", "schema"),
+        ("AI-06", "sha256"),
+    ]

@@ -101,3 +101,11 @@ def test_broken_trust_never_defaults_to_candidate(bundle, tmp_path, monkeypatch)
     assert result["exit_code"] == 2
     assert result["signature"] == "unknown"
     assert {f["subject"] for f in result["findings"]} == {"baseline.json", "builder.pem"}
+
+
+@pytest.mark.parametrize("bad_pin", ["latest", None, "1.02.3"])
+def test_partial_baseline_is_never_trusted(bad_pin):
+    policy = json.loads((inputs.TRUST / "baseline.json").read_bytes())
+    policy["packages"][0]["version"] = bad_pin
+    with pytest.raises(inputs.Invalid):
+        inputs.baseline(json.dumps(policy).encode())

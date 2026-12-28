@@ -7,6 +7,7 @@ import os
 import re
 import stat
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 
 TRUST = Path(__file__).resolve().parents[1] / "trust"
@@ -37,10 +38,9 @@ class UnsafeInput(Exception):
 class Invalid(ValueError):
     """Only schema-defined labels may be included in this exception."""
 
-    def __init__(self, field="schema", *, forbidden_pin=False):
+    def __init__(self, field="schema"):
         super().__init__(field)
         self.field = field
-        self.forbidden_pin = forbidden_pin
 
 
 @contextmanager
@@ -113,19 +113,25 @@ def fields(obj, required, prefix=""):
         raise Invalid(prefix + min(missing))
 
 
-def document(data, required):
+def _decode(data):
     try:
         obj = json.loads(
             data.decode("utf-8"),
             object_pairs_hook=_unique,
             parse_constant=_reject_number,
-            parse_float=_reject_number,
+            # Floats are invalid in every field. Keep the error local to that field.
+            parse_float=lambda _: None,
         )
     except (ValueError, RecursionError):
         raise Invalid() from None
-    fields(obj, required | {"schema"})
-    if type(obj["schema"]) is not int or obj["schema"] != 1:
+    if not isinstance(obj, dict) or type(obj.get("schema")) is not int or obj["schema"] != 1:
         raise Invalid()
+    return obj
+
+
+def document(data, required):
+    obj = _decode(data)
+    fields(obj, required | {"schema"})
     if "release" in required and (type(obj["release"]) is not int or obj["release"] < 1):
         raise Invalid("release")
     return obj
@@ -136,46 +142,77 @@ def validate(value, pattern, field):
         raise Invalid(field)
 
 
-def _component(record, kind, prefix):
+@dataclass
+class Manifest:
+    """Only validated values and schema-defined labels can reach the report."""
+
+    values: dict[str, str | list[str]] = field(default_factory=dict)
+    invalid: set[str] = field(default_factory=set)
+    unpinned: set[str] = field(default_factory=set)
+
+
+def _component(result, record, kind, prefix=""):
+    if not isinstance(record, dict):
+        result.invalid.add(kind)
+        return
     pin = "revision" if kind == "model" else "version"
-    required = {"name", "sha256", pin}
-    if kind == "mcp":
-        required.add("permissions")
+    patterns = {"name": NAME, "sha256": DIGEST, pin: REVISION if kind == "model" else VERSION}
+    allowed = set(patterns)
     if kind == "packages":
-        required.add("ecosystem")
-    fields(record, required, prefix)
-    validate(record["name"], NAME, prefix + "name")
-    pattern = REVISION if kind == "model" else VERSION
-    if isinstance(record[pin], str) and not pattern.fullmatch(record[pin]):
-        raise Invalid(prefix + pin, forbidden_pin=True)
-    validate(record[pin], pattern, prefix + pin)
-    validate(record["sha256"], DIGEST, prefix + "sha256")
+        allowed.add("ecosystem")
     if kind == "mcp":
-        permissions = record["permissions"]
-        if not isinstance(permissions, list):
-            raise Invalid("permissions")
-        for item in permissions:
-            validate(item, NAME, "permissions")
-        if len(permissions) != len(set(permissions)):
-            raise Invalid("permissions")
-        record["permissions"] = sorted(permissions)
-    return {prefix + k: v for k, v in record.items() if k != "ecosystem"}
+        allowed.add("permissions")
+        permissions = record.get("permissions")
+        if (
+            isinstance(permissions, list)
+            and all(isinstance(item, str) and NAME.fullmatch(item) for item in permissions)
+            and len(permissions) == len(set(permissions))
+        ):
+            result.values["permissions"] = sorted(permissions)
+        else:
+            result.invalid.add("permissions")
+    if record.keys() - allowed:
+        result.invalid.add(prefix + "schema")
+    for key, pattern in patterns.items():
+        value = record.get(key)
+        if isinstance(value, str) and pattern.fullmatch(value):
+            result.values[prefix + key] = value
+        elif key == pin and isinstance(value, str):
+            result.unpinned.add(prefix + key)
+        else:
+            result.invalid.add(prefix + key)
 
 
 def normalize(kind, value):
-    """Index packages by ecosystem, never by their position in a JSON array."""
+    result = Manifest()
     if kind != "packages":
-        return _component(value, kind, "")
-    if not isinstance(value, list) or len(value) != len(PACKAGES):
-        raise Invalid("packages")
-    seen = set()
-    result = {}
+        _component(result, value, kind)
+        return result
+    if not isinstance(value, list):
+        result.invalid.add("packages")
+        return result
+
+    # Compare every unambiguous identity. Never let list order choose a duplicate.
+    groups = {ecosystem: [] for ecosystem in PACKAGES}
     for record in value:
         ecosystem = record.get("ecosystem") if isinstance(record, dict) else None
-        if not isinstance(ecosystem, str) or ecosystem not in PACKAGES or ecosystem in seen:
-            raise Invalid("ecosystem")
-        seen.add(ecosystem)
-        result.update(_component(record, kind, f"packages[{ecosystem}]."))
+        if not isinstance(ecosystem, str) or ecosystem not in groups:
+            result.invalid.add("ecosystem")
+        else:
+            groups[ecosystem].append(record)
+    for ecosystem, records in groups.items():
+        if len(records) != 1:
+            result.invalid.add("ecosystem")
+            continue
+        _component(result, records[0], kind, f"packages[{ecosystem}].")
+    return result
+
+
+def manifest(data, kind):
+    obj = _decode(data)
+    result = normalize(kind, obj.get(kind))
+    if obj.keys() - {"schema", kind}:
+        result.invalid.add("schema")
     return result
 
 
@@ -186,7 +223,10 @@ def baseline(data):
     for name in ("prompt_sha256", "policy_sha256"):
         validate(policy[name], DIGEST, name)
     for kind, _ in MANIFESTS.values():
-        policy[kind] = normalize(kind, policy[kind])
+        component = normalize(kind, policy[kind])
+        if component.invalid or component.unpinned:
+            raise Invalid(kind)
+        policy[kind] = component.values
     return policy
 
 
