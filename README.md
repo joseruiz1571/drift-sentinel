@@ -32,7 +32,7 @@ python3.12 -I -m venv .venv
 
 ### Enforce the gate on GitHub
 
-This bootstrap runs [offline tests](.github/workflows/ai-gate.yml) in CI. The [follow-up gate](docs/drift-sentinel-vnext-spec.md#github-actions-workflow) will run the **base commit's scanner and trust files** against the proposed [ai-bundle](ai-bundle/). A changed trust tree also blocks the check.
+The [workflow](.github/workflows/ai-gate.yml) tests proposed code separately from the gate. On pull requests the gate runs the **base commit's scanner and trust files** against the proposed [ai-bundle](ai-bundle/). A changed trust tree also blocks the check.
 
 1. Bootstrap the reviewed verifier and `trust/` on `main` before enabling the gate job. A PR against a v1-only base lacks the trusted verifier and cannot pass this gate. Record the reviewer and release-1 fingerprints in the approval.
 2. Add an independent maintainer with write access to [CODEOWNERS](.github/CODEOWNERS). Require owner review, up-to-date branches, `AI offline tests` and `AI bundle gate` on `main`. Dismiss stale approvals and restrict bypass.
