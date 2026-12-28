@@ -120,17 +120,17 @@ class Evaluation:
             if name not in self.files:
                 continue
             try:
-                obj = inputs.document(self.files[name], {kind})
-                actual = inputs.normalize(kind, obj[kind])
+                actual = inputs.manifest(self.files[name], kind)
             except inputs.Invalid as exc:
-                if exc.forbidden_pin:
-                    expected = self.policy[kind][exc.field] if self.policy else None
-                    self.add(rule, name, exc.field, "Pin must be exact", expected, "unpinned")
-                else:
-                    self.add("AI-06", name, exc.field, "Missing or invalid manifest data")
+                self.add("AI-06", name, exc.field, "Invalid manifest document")
                 continue
+            for field in actual.invalid:
+                self.add("AI-06", name, field, "Missing or invalid manifest data")
+            for field in actual.unpinned:
+                expected = self.policy[kind][field] if self.policy else None
+                self.add(rule, name, field, "Pin must be exact", expected, "unpinned")
             if self.policy:
-                for field, value in actual.items():
+                for field, value in actual.values.items():
                     expected = self.policy[kind][field]
                     if value != expected:
                         self.add(
