@@ -2,7 +2,7 @@
 
 **Decision to make on every pull request** — Do the AI artifacts in this change match the approved release, and can we verify the evidence for every artifact?
 
-**Scope** — One engineer, 7–10 working days, one local bundle, one protected baseline and one merge gate. Section 1 records the original v1 audit. Sections 2–5 describe the January contract. The [CLI](../drift_sentinel/), [fixtures](../fixtures/), [tests](../tests/) and [workflow](../.github/workflows/ai-gate.yml) are included in this checkout. Hosted enforcement requires the repository settings in section 4.
+**Scope** — One engineer, 7–10 working days, one local bundle, one protected baseline and one merge gate. Section 1 records the original v1 audit. Sections 2–5 describe the January contract. The [CLI](../drift_sentinel/), [fixtures](../fixtures/), [tests](../tests/) and [workflow](../.github/workflows/ai-gate.yml) are included in this checkout. See the [PR #14 enforcement record](pr-14-enforcement.md) for the hosted results and the ruleset used in section 4.
 
 ## 1. Current State Audit & Gap Analysis
 
@@ -214,7 +214,9 @@ jobs:
           test "$approved" = "$proposed"
 ```
 
-**Enforcement.** Require `AI bundle gate` and `AI offline tests` on up-to-date PRs to `main`. Require code-owner review of `/trust/`, `/drift_sentinel/`, `/.github/`, `/.gitattributes`, `/requirements-test.txt` and `/wheelhouse/`, dismiss stale approvals and restrict bypass. Assign an independent maintainer with write access. A workflow in a PR can itself be edited. Protect that file and its owners before claiming enforcement. Without a configured ruleset, a nonzero exit demonstrates a failed check only. No `pull_request_target`, secrets, write tokens, SARIF upload or execution of candidate code in the gate.
+**Enforcement.** Require `AI bundle gate`, `AI offline tests` and v1 CI (`test`) on up-to-date PRs to `main`.
+
+**Recommended review controls.** Require code-owner review of `/trust/`, `/drift_sentinel/`, `/.github/`, `/.gitattributes`, `/requirements-test.txt` and `/wheelhouse/`, dismiss stale approvals and restrict bypass. Assign an independent maintainer with write access. A workflow in a PR can itself be edited. Protect that file and its owners before claiming enforcement. Without a configured ruleset, a nonzero exit demonstrates a failed check only. No `pull_request_target`, secrets, write tokens, SARIF upload or execution of candidate code in the gate.
 
 **Approval and recovery.** At bootstrap, record the release number, independently verified hashes, public key fingerprint, rationale and approver in the baseline PR. Freeze release 1 and its key for January. The final gate step compares Git tree IDs so a PR cannot quietly change trust for subsequent scans. Restore the approved bundle or replace incomplete evidence and rerun. Defer key rotation and coordinated baseline upgrades to a later milestone.
 
@@ -240,5 +242,5 @@ python3.12 -m drift_sentinel check --bundle fixtures/incomplete --out out/incomp
 ```
 
 1. **0:00–0:35 · PASS / 0.** Show six matching payloads and verified provenance. Reordered permissions produce no finding.
-2. **0:35–1:35 · FAIL / 1.** Point to `AI-01` and the two hashes in `out/swapped/summary.md`. The model label and signed record stayed the same. The bytes changed. Show the recorded PR where this exit prevented merge.
+2. **0:35–1:35 · FAIL / 1.** Point to `AI-01` and the two hashes in `out/swapped/summary.md`. The model label and signed record stayed the same. The bytes changed. Show [PR #14’s failed run](https://github.com/joseruiz1571/drift-sentinel/actions/runs/52231858932), the [recorded merge block](pr-14-enforcement.md) and the [passing run after restoration](https://github.com/joseruiz1571/drift-sentinel/actions/runs/52680924963).
 3. **1:35–2:30 · INCONCLUSIVE / 2.** Show `AI-06` in `out/incomplete/report.json`. The builder signed a record that omitted a required hash. Request corrected evidence. The same check blocks the release without accusing the supplier of tampering.

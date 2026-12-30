@@ -4,7 +4,18 @@
 
 ## vNext · Offline AI release gate
 
-Can a model change while its signed inventory still verifies? Try the three synthetic bundles from a **trusted checkout** on Linux with Python 3.12 and OpenSSL 3. The CLI needs no package installation, network, credentials or running Worker. Run each command separately. The last two deliberately return nonzero.
+**GitHub blocked [PR #14](https://github.com/joseruiz1571/drift-sentinel/pull/14) after a one-byte change to synthetic model weights.** The model revision stayed the same, the inventory signature still verified, and both test suites passed. Drift Sentinel hashed the proposed weights and caught the mismatch against the approved release.
+
+| PR #14 | AI bundle gate | Offline tests | v1 CI |
+|---|---|---|---|
+| Swapped weights | [Failed · `AI-01`](https://github.com/joseruiz1571/drift-sentinel/actions/runs/52231858932) | [Passed](https://github.com/joseruiz1571/drift-sentinel/actions/runs/52231858932/job/161521299968) | [Passed](https://github.com/joseruiz1571/drift-sentinel/actions/runs/52231858985) |
+| Approved weights restored | [Passed](https://github.com/joseruiz1571/drift-sentinel/actions/runs/52680924963) | [Passed](https://github.com/joseruiz1571/drift-sentinel/actions/runs/52680924963/job/163034552472) | [Passed](https://github.com/joseruiz1571/drift-sentinel/actions/runs/52680924937) |
+
+The test PR closed without merging. [Review the two commits, required checks and GitHub’s recorded merge decision](docs/pr-14-enforcement.md).
+
+### Reproduce the decision offline
+
+Try the three synthetic bundles from a **trusted checkout** on Linux with Python 3.12 and OpenSSL 3. The CLI needs no package installation, network, credentials or running Worker. Run each command separately. The last two deliberately return nonzero.
 
 ```bash
 python3.12 -m drift_sentinel check --bundle fixtures/clean --out out/clean
@@ -30,15 +41,11 @@ python3.12 -I -m venv .venv
 .venv/bin/python -m pytest -q tests
 ```
 
-### Enforce the gate on GitHub
+### How the merge gate works
 
-The [workflow](.github/workflows/ai-gate.yml) tests proposed code separately from the gate. On pull requests the gate runs the **base commit's scanner and trust files** against the proposed [ai-bundle](ai-bundle/). A changed trust tree also blocks the check.
+The [workflow](.github/workflows/ai-gate.yml) uses the **base commit’s verifier, policy and public key** to check the proposed [AI bundle](ai-bundle/). A separate runner tests the proposed code. The gate also rejects changes to the trusted file tree. The `main` ruleset requires `AI bundle gate`, `AI offline tests` and v1’s `test` job.
 
-1. Bootstrap the reviewed verifier and `trust/` on `main` before enabling the gate job. A PR against a v1-only base lacks the trusted verifier and cannot pass this gate. Record the reviewer and release-1 fingerprints in the approval.
-2. Add an independent maintainer with write access to [CODEOWNERS](.github/CODEOWNERS). Require owner review, up-to-date branches, `AI offline tests` and `AI bundle gate` on `main`. Dismiss stale approvals and restrict bypass.
-3. Verify enforcement in a disposable PR by replacing only `ai-bundle/weights.bin` with the swapped fixture's file. Expect green tests and a blocked gate. Restore the original bytes and confirm both checks pass.
-
-See the [January specification](docs/drift-sentinel-vnext-spec.md) for the threat model, input contract and acceptance criteria.
+See the [January specification](docs/drift-sentinel-vnext-spec.md) for the threat model, input contract and rollout guidance.
 
 ## v1 · Cloudflare zone monitoring
 
