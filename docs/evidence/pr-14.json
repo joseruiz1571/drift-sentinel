@@ -1,0 +1,162 @@
+{
+  "repository": "joseruiz1571/drift-sentinel",
+  "pull_request": 14,
+  "active_rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {
+            "context": "AI bundle gate",
+            "integration_id": 15368
+          },
+          {
+            "context": "AI offline tests",
+            "integration_id": 15368
+          },
+          {
+            "context": "test",
+            "integration_id": 15368
+          }
+        ]
+      },
+      "ruleset_source_type": "Repository",
+      "ruleset_source": "joseruiz1571/drift-sentinel",
+      "ruleset_id": 30863671
+    }
+  ],
+  "swapped_weights": {
+    "url": "https://github.com/joseruiz1571/drift-sentinel/pull/14",
+    "state": "OPEN",
+    "merged": false,
+    "isDraft": false,
+    "baseRefName": "main",
+    "baseRefOid": "17a26830119daa3aff6fa260927c88d3f4e57137",
+    "headRefName": "demo/swapped-weights",
+    "headRefOid": "d4c6dbdbea733cbbb094ea36eb599d36d450cb3c",
+    "mergeStateStatus": "BLOCKED",
+    "checks": [
+      {
+        "name": "AI offline tests",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/joseruiz1571/drift-sentinel/actions/runs/52231858932/job/161521299968",
+        "isRequired": true,
+        "checkSuite": {
+          "app": {
+            "databaseId": 15368
+          }
+        }
+      },
+      {
+        "name": "test",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/joseruiz1571/drift-sentinel/actions/runs/52231858985/job/161521300012",
+        "isRequired": true,
+        "checkSuite": {
+          "app": {
+            "databaseId": 15368
+          }
+        }
+      },
+      {
+        "name": "AI bundle gate",
+        "status": "COMPLETED",
+        "conclusion": "FAILURE",
+        "detailsUrl": "https://github.com/joseruiz1571/drift-sentinel/actions/runs/52231858932/job/161521300268",
+        "isRequired": true,
+        "checkSuite": {
+          "app": {
+            "databaseId": 15368
+          }
+        }
+      },
+      {
+        "name": "Cursor Bugbot",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://cursor.com/docs/bugbot",
+        "isRequired": false,
+        "checkSuite": {
+          "app": {
+            "databaseId": 1210556
+          }
+        }
+      }
+    ]
+  },
+  "restored_weights": {
+    "url": "https://github.com/joseruiz1571/drift-sentinel/pull/14",
+    "state": "OPEN",
+    "merged": false,
+    "isDraft": false,
+    "baseRefName": "main",
+    "baseRefOid": "17a26830119daa3aff6fa260927c88d3f4e57137",
+    "headRefName": "demo/swapped-weights",
+    "headRefOid": "64bce1722aea8bcd6e6485d8784055e3edd444b0",
+    "mergeStateStatus": "UNSTABLE",
+    "checks": [
+      {
+        "name": "AI offline tests",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/joseruiz1571/drift-sentinel/actions/runs/52680924963/job/163034552472",
+        "isRequired": true,
+        "checkSuite": {
+          "app": {
+            "databaseId": 15368
+          }
+        }
+      },
+      {
+        "name": "test",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/joseruiz1571/drift-sentinel/actions/runs/52680924937/job/163034552490",
+        "isRequired": true,
+        "checkSuite": {
+          "app": {
+            "databaseId": 15368
+          }
+        }
+      },
+      {
+        "name": "AI bundle gate",
+        "status": "COMPLETED",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/joseruiz1571/drift-sentinel/actions/runs/52680924963/job/163034552589",
+        "isRequired": true,
+        "checkSuite": {
+          "app": {
+            "databaseId": 15368
+          }
+        }
+      },
+      {
+        "name": "Cursor Bugbot",
+        "status": "IN_PROGRESS",
+        "conclusion": null,
+        "detailsUrl": "https://cursor.com/docs/bugbot",
+        "isRequired": false,
+        "checkSuite": {
+          "app": {
+            "databaseId": 1210556
+          }
+        }
+      }
+    ]
+  },
+  "closure": {
+    "base": "17a26830119daa3aff6fa260927c88d3f4e57137",
+    "changed_files": 0,
+    "closed_at": "2026-12-30T04:42:34Z",
+    "head": "64bce1722aea8bcd6e6485d8784055e3edd444b0",
+    "merged": false,
+    "merged_at": null,
+    "state": "closed",
+    "url": "https://github.com/joseruiz1571/drift-sentinel/pull/14"
+  }
+}
